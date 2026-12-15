@@ -22,11 +22,24 @@ This fork focuses on making literature-note frontmatter more useful and more str
 - Refreshing metadata in an existing literature note without replacing its body text or unrelated frontmatter
 - Local development helper scripts for rebuilding and installing a dev copy into a test vault
 
+## Compatibility
+
+| Software | Requirement |
+| --- | --- |
+| Obsidian Desktop | 0.15.9 or newer is the [declared minimum](manifest.json), not a verified test range. |
+| Obsidian Mobile | Not supported. |
+| Zotero | Optional. No minimum version specified. |
+| [Better BibTeX for Zotero][2] | Optional. No minimum version specified. |
+
+CitationsTweaked reads an exported [BibTeX or BibLaTeX file (`.bib`)][4] or
+[CSL-JSON file][1]. It does not need a running Zotero instance.
+
 ## Setup
 
-The plugin supports reading bibliographies in [BibTeX / BibLaTeX `.bib` format][4] and [CSL-JSON format][1].
-
-For the richer metadata features in this fork, **Better BibLaTeX export is recommended**. CSL-JSON works, but it may omit Zotero tags or repository-specific fields depending on your export setup.
+Without Better BibTeX, point the plugin to a supported export such as CSL-JSON.
+For Zotero tags and preprint repository details, we recommend the **Better BibLaTeX**
+export provided by Better BibTeX. The plugin can only use metadata present in
+the export, and CSL-JSON may omit those fields.
 
 If you use **Zotero** with [Better BibTeX][2]:
 
