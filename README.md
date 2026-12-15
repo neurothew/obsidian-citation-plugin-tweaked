@@ -8,6 +8,8 @@ The original plugin connects an exported Zotero bibliography to [Obsidian](https
 
 ## What This Fork Adds
 
+See the [version history](CHANGELOG.md) for changes since the original Citations 0.4.5.
+
 This fork focuses on making literature-note frontmatter more useful and more structured:
 
 - Structured author lists via `{{authors}}`
@@ -181,7 +183,8 @@ The dev build script installs a separate development copy into the playground va
 
 ## Packaging
 
-To package a release for GitHub, build the plugin and upload these release assets:
+See the [build and release guide](BUILD_AND_RELEASE.md). Pushing a version tag
+such as `0.6.1` triggers GitHub Actions to test, build and publish these files:
 
 ```text
 manifest.json

@@ -1,8 +1,8 @@
 {
 	"id": "obsidian-citation-plugin-tweaked",
 	"name": "CitationsTweaked",
-	"version": "0.6.0",
-	"minAppVersion": "0.9.20",
+	"version": "0.6.1",
+	"minAppVersion": "0.15.9",
 	"description": "Automatically search and insert citations from a Zotero library",
 	"author": "Matthew King-Hang Ma",
 	"authorUrl": "https://neurothew.github.io/",

@@ -1,0 +1,42 @@
+name: Publish CitationsTweaked
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check release version
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const tag = process.env.GITHUB_REF_NAME;
+          const manifest = require('./manifest.json');
+          const lock = require('./package-lock.json');
+          assert.equal(require('./package.json').version, tag);
+          assert.equal(lock.version, tag);
+          assert.equal(lock.packages[''].version, tag);
+          assert.equal(manifest.version, tag);
+          assert.equal(require('./versions.json')[tag], manifest.minAppVersion);
+          NODE
+      - run: git config --global url."https://github.com/".insteadOf ssh://git@github.com/
+      - run: npm ci --ignore-scripts
+      - run: npm test -- --runInBand
+      - run: npm run build
+      - name: Publish installation files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --title "CitationsTweaked $GITHUB_REF_NAME" main.js manifest.json styles.css

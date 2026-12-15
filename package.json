@@ -1,6 +1,6 @@
 {
   "name": "obsidian-citation-plugin",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Automatically search and insert citations from a Zotero library",
   "main": "main.js",
   "scripts": {
@@ -9,12 +9,8 @@
     "lint": "eslint . --ext .ts,.tsx",
     "test": "jest",
     "doc": "typedoc src/types.ts",
-    "release": "standard-version"
-  },
-  "standard-version": {
-    "bumpFiles": [
-      "manifest.json"
-    ]
+    "bump": "npm version --no-git-tag-version --lockfile-version=2",
+    "version": "node sync-version.js"
   },
   "keywords": [],
   "author": "Jon Gauthier",
