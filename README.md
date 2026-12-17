@@ -4,7 +4,7 @@ This is a tweaked fork of Jon Gauthier's original [Obsidian Citations plugin](ht
 
 Search an exported bibliography, create literature notes, and cite them as you write in [Obsidian](https://obsidian.md). CitationsTweaked adds structured metadata for literature notes, especially when using Zotero with [Better BibTeX][2].
 
-**New on `master` (unreleased)** — Insert [APA-style links](#apa-citation-links), [group several papers](#citing-multiple-papers-together), and [copy a passage into LaTeX](#copying-citations-into-latex) while keeping the links in your draft. These features are not included in 0.6.1.
+**New in [0.7.0](https://github.com/neurothew/obsidian-citation-plugin-tweaked/releases/tag/0.7.0)** — Insert [APA-style links](#apa-citation-links), [group several papers](#citing-multiple-papers-together), and [copy a passage into LaTeX](#copying-citations-into-latex) while keeping the links in your draft.
 
 ![](screenshot.png)
 
