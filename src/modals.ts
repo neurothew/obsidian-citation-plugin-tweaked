@@ -5,10 +5,12 @@ import {
   FuzzySuggestModal,
   Notice,
   renderMatches,
+  Scope,
   SearchMatches,
   SearchMatchPart,
 } from 'obsidian';
 import CitationPlugin from './main';
+import { ApaStyle, citationLabel, orderedReferences } from './apa';
 import { Entry } from './types';
 
 // Stub some methods we know are there..
@@ -58,7 +60,10 @@ class SearchModal extends FuzzySuggestModal<Entry> {
     ];
 
     this.setLoading(this.plugin.isLibraryLoading);
+    this.bindInputKeys();
+  }
 
+  protected bindInputKeys() {
     // Don't immediately register keyevent listeners. If the modal was triggered
     // by an "Enter" keystroke (e.g. via the Obsidian command dialog), this event
     // will be received here erroneously.
@@ -221,8 +226,135 @@ export class OpenNoteModal extends SearchModal {
   }
 }
 
-export class InsertNoteLinkModal extends SearchModal {
+export class ParentheticalModal extends SearchModal {
+  private selected = new Map<string, Entry>();
+  private tray: HTMLElement;
+  private submitted = false;
+
   constructor(app: App, plugin: CitationPlugin) {
+    super(app, plugin);
+    this.tray = this.resultContainerEl.parentElement.createEl('div', {
+      cls: 'citation-selection',
+    });
+    this.resultContainerEl.before(this.tray);
+    this.setInstructions([
+      { command: 'Tab', purpose: 'toggle reference' },
+      { command: '↵', purpose: 'insert' },
+      { command: 'Backspace', purpose: 'undo last pick' },
+      { command: 'Esc', purpose: 'cancel' },
+    ]);
+  }
+
+  protected bindInputKeys() {
+    // Keep the picker open on Tab instead of calling useSelectedItem.
+    const { scope } = this as this & { scope: Scope };
+    scope.register([], 'Tab', (event) => {
+      if (!event.repeat) {
+        const row = this.resultContainerEl.querySelector<HTMLElement>(
+          '[data-citekey].is-selected',
+        );
+        const chooser = (this as this & {
+          chooser?: { values: FuzzyMatch<Entry>[]; selectedItem: number };
+        }).chooser;
+        const entry = row
+          ? this.plugin.library.entries[row.dataset.citekey]
+          : chooser?.values?.[chooser.selectedItem]?.item;
+        if (entry) this.toggle(entry);
+      }
+      return false;
+    });
+    scope.register([], 'Backspace', (event) => {
+      if (this.inputEl.value || !this.selected.size) return;
+      if (!event.repeat) this.toggle(Array.from(this.selected.values()).pop());
+      return false;
+    });
+    // Also allow submission when the current search has no results.
+    scope.register([], 'Enter', (event) => {
+      if (!this.selected.size || event.isComposing) return;
+      this.submit();
+      return false;
+    });
+  }
+
+  private ordered(): Entry[] {
+    return orderedReferences(
+      Array.from(this.selected.values()),
+      this.plugin.settings.citationOrder,
+    );
+  }
+
+  private toggle(entry: Entry) {
+    if (!this.selected.delete(entry.id)) this.selected.set(entry.id, entry);
+    this.tray.empty();
+    for (const picked of this.ordered()) {
+      const chip = this.tray.createEl('button', {
+        text: citationLabel(picked) + ' ×',
+      });
+      chip.type = 'button';
+      chip.title = 'Remove ' + picked.id;
+      chip.onclick = () => this.toggle(picked);
+    }
+    if (this.selected.size) {
+      const insert = this.tray.createEl('button', {
+        cls: 'mod-cta',
+        text: 'Insert (' + this.selected.size + ')',
+      });
+      insert.type = 'button';
+      insert.onclick = () => this.submit();
+    }
+    this.inputEl.value = '';
+    this.inputEl.dispatchEvent(
+      new this.inputEl.ownerDocument.defaultView.Event('input', {
+        bubbles: true,
+      }),
+    );
+    this.inputEl.focus();
+  }
+
+  renderSuggestion(match: FuzzyMatch<Entry>, el: HTMLElement) {
+    super.renderSuggestion(match, el);
+    el.dataset.citekey = match.item.id;
+    const picked = this.selected.has(match.item.id);
+    const button = el.createEl('button', {
+      cls: 'citation-toggle',
+      text: picked ? '✓' : '+',
+    });
+    button.type = 'button';
+    button.tabIndex = -1;
+    button.setAttribute(
+      'aria-label',
+      (picked ? 'Remove ' : 'Add ') + match.item.id,
+    );
+    button.setAttribute('aria-pressed', String(picked));
+    button.onmousedown = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    button.onclick = (event) => {
+      event.stopPropagation();
+      this.toggle(match.item);
+    };
+  }
+
+  onChooseItem(item: Entry) {
+    this.submit(item);
+  }
+
+  private submit(highlighted?: Entry) {
+    if (this.submitted) return;
+    const entries = this.ordered();
+    if (!entries.length && highlighted) entries.push(highlighted);
+    if (!entries.length) return;
+    this.submitted = true;
+    if (!highlighted) this.close();
+    this.plugin
+      .insertApaReferences(entries, 'parenthetical')
+      .catch(console.error);
+  }
+}
+
+export class InsertNoteLinkModal extends SearchModal {
+  constructor(app: App, plugin: CitationPlugin, private style?: ApaStyle) {
     super(app, plugin);
 
     this.setInstructions([
@@ -234,7 +366,7 @@ export class InsertNoteLinkModal extends SearchModal {
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onChooseItem(item: Entry, evt: unknown): void {
-    this.plugin.insertLiteratureNoteLink(item.id).catch(console.error);
+    this.plugin.insertLiteratureNoteLink(item.id, this.style).catch(console.error);
   }
 }
 

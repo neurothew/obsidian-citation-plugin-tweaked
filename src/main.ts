@@ -1,7 +1,9 @@
 import {
+  Events,
   FileSystemAdapter,
   MarkdownSourceView,
   MarkdownView,
+  Menu,
   Notice,
   normalizePath,
   Plugin,
@@ -19,10 +21,13 @@ import {
 
 
 import CitationEvents from './events';
+import { apaGroup, apaLink, ApaStyle } from './apa';
+import { CitationStyle, copyAsLatexText } from './latex';
 import { refreshTemplateFrontmatter } from './frontmatter';
 import {
   InsertCitationModal,
   InsertNoteLinkModal,
+  ParentheticalModal,
   InsertNoteContentModal,
   OpenNoteModal,
 } from './modals';
@@ -43,6 +48,8 @@ import {
   WorkerManagerBlocked,
 } from './util';
 import LoadWorker from 'web-worker:./worker';
+
+type SelectionEditor = { getSelection(): string };
 
 function yamlScalar(value: unknown): string {
   if (value === null || value === undefined) return '""';
@@ -88,6 +95,7 @@ export default class CitationPlugin extends Plugin {
     const toLoad = [
       'citationExportPath',
       'citationExportFormat',
+      'citationOrder',
       'literatureNoteTitleTemplate',
       'literatureNoteFolder',
       'literatureNoteContentTemplate',
@@ -169,10 +177,24 @@ export default class CitationPlugin extends Plugin {
       },
     });
 
+    for (const style of ['parenthetical', 'narrative'] as const) {
+      this.addCommand({
+        id: 'insert-apa-' + style,
+        name: 'Insert APA ' + style + ' citation link',
+        hotkeys: [{
+          modifiers: ['Ctrl', style === 'parenthetical' ? 'Shift' : 'Alt'],
+          key: 'e',
+        }],
+        callback: () => {
+          if (style === 'parenthetical') new ParentheticalModal(this.app, this).open();
+          else new InsertNoteLinkModal(this.app, this, style).open();
+        },
+      });
+    }
+
     this.addCommand({
       id: 'insert-citation',
-      name: 'Insert literature note link',
-      hotkeys: [{ modifiers: ['Ctrl', 'Shift'], key: 'e' }],
+      name: 'Insert plain literature note link',
       callback: () => {
         const modal = new InsertNoteLinkModal(this.app, this);
         modal.open();
@@ -197,7 +219,78 @@ export default class CitationPlugin extends Plugin {
       },
     });
 
+    for (const style of ['auto', 'citet', 'citep'] as const) {
+      this.addCommand({
+        id: 'copy-selection-as-latex-' + style,
+        name: 'Copy selection as LaTeX citations (' + style + ')',
+        callback: () => this.copyActiveSelection(style),
+      });
+    }
+
+    // The pinned Workspace event overloads predate editor-menu.
+    const events: Events = this.app.workspace;
+    this.registerEvent(
+      events.on('editor-menu', (menu: Menu, editor: SelectionEditor, info: { file?: TFile }) => {
+        const selection = editor.getSelection();
+        if (!selection) return;
+        const sourcePath = info?.file?.path ?? '';
+        menu.addItem((item) =>
+          item
+            .setTitle('Copy as LaTeX citations')
+            .setIcon('copy')
+            .onClick(() => this.copyLatexSelection(selection, sourcePath, 'auto')),
+        );
+      }),
+    );
+
     this.addSettingTab(new CitationSettingTab(this.app, this));
+  }
+
+  private copyActiveSelection(style: CitationStyle): void {
+    // The pinned Obsidian types only expose the legacy CodeMirror editor.
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView) as
+      MarkdownView & { editor?: SelectionEditor };
+    const selection = view && view.getMode() !== 'preview'
+      ? (view.editor ?? this.editor)?.getSelection()
+      : '';
+    if (!selection) {
+      new Notice('Select text in a Markdown editor first.');
+      return;
+    }
+    this.copyLatexSelection(selection, view.file?.path ?? '', style);
+  }
+
+  private copyLatexSelection(selection: string, sourcePath: string, style: CitationStyle): void {
+    this.writeLatexSelection(selection, sourcePath, style).catch((error) => {
+      console.error(error);
+      new Notice('Could not copy the selection to the clipboard.');
+    });
+  }
+
+  private async writeLatexSelection(selection: string, sourcePath: string, style: CitationStyle): Promise<void> {
+    if (!this.library) {
+      new Notice('Load your citation database before copying LaTeX citations.');
+      return;
+    }
+
+    const cache = this.app.metadataCache;
+    const hasKey = (key: string) =>
+      Object.prototype.hasOwnProperty.call(this.library.entries, key);
+    const result = copyAsLatexText(selection, (target) => {
+      const file = cache.getFirstLinkpathDest(target, sourcePath);
+      if (file && file.extension !== 'md') return null;
+      const key = file && cache.getFileCache(file)?.frontmatter?.citekey;
+      if (typeof key === 'string' && hasKey(key)) return key;
+      const name = file ? file.basename : target.replace(/\.md$/i, '');
+      if (hasKey(name)) return name;
+      if (this.settings.literatureNoteTitleTemplate === '@{{citekey}}' &&
+          name.startsWith('@') && hasKey(name.slice(1))) return name.slice(1);
+      return null;
+    }, style);
+    await navigator.clipboard.writeText(result);
+    new Notice(result === selection
+      ? 'Copied selection unchanged. No citation links recognized.'
+      : 'Copied selection with LaTeX citations.');
   }
 
   /**
@@ -444,8 +537,26 @@ export default class CitationPlugin extends Plugin {
       .catch(console.error);
   }
 
-  async insertLiteratureNoteLink(citekey: string): Promise<void> {
-    this.getOrCreateLiteratureNoteFile(citekey)
+  async insertApaReferences(entries: Entry[], style: ApaStyle): Promise<void> {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView) as
+      MarkdownView & { editor?: { replaceSelection(text: string): void } };
+    if (!view || !entries.length) return;
+    const editor = view.editor ?? this.editor;
+    const source = view.file?.path ?? '';
+    const files = await Promise.all(entries.map(entry => this.getOrCreateLiteratureNoteFile(entry.id)));
+    if (view.file?.path !== source) {
+      new Notice('The active note changed. Citations were not inserted.');
+      return;
+    }
+    const targets = files.map(file => this.app.metadataCache.fileToLinktext(file, source, true));
+    editor.replaceSelection(style === 'parenthetical'
+      ? apaGroup(entries, targets)
+      : apaLink(targets[0], entries[0], style));
+  }
+
+  async insertLiteratureNoteLink(citekey: string, style?: ApaStyle): Promise<void> {
+    if (style) return this.insertApaReferences([this.library.entries[citekey]], style);
+    return this.getOrCreateLiteratureNoteFile(citekey)
       .then((file: TFile) => {
         const useMarkdown: boolean = (<VaultExt>this.app.vault).getConfig(
           'useMarkdownLinks',

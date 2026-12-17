@@ -8,6 +8,7 @@ import {
 } from 'obsidian';
 
 import CitationPlugin from './main';
+import type { CitationOrder } from './apa';
 import { IIndexable, DatabaseType, TEMPLATE_VARIABLES } from './types';
 
 const CITATION_DATABASE_FORMAT_LABELS: Record<DatabaseType, string> = {
@@ -20,6 +21,7 @@ export class CitationsPluginSettings {
   citationExportFormat: DatabaseType = 'csl-json';
 
   literatureNoteTitleTemplate = '@{{citekey}}';
+  citationOrder: CitationOrder = 'alphabetical';
   literatureNoteFolder = 'Reading notes';
   literatureNoteContentTemplate: string =
     '---\n' +
@@ -92,6 +94,19 @@ export class CitationSettingTab extends PluginSettingTab {
     containerEl.setAttr('id', 'zoteroSettingTab');
 
     containerEl.createEl('h2', { text: 'Citation plugin settings' });
+
+    new Setting(containerEl)
+      .setName('Grouped citation order')
+      .setDesc('Choose the order of references inserted together with Ctrl + Shift + E.')
+      .addDropdown((component) =>
+        this.buildValueInput(
+          component.addOptions({
+            alphabetical: 'Alphabetical by author',
+            selection: 'Selection order',
+          }),
+          'citationOrder',
+        ),
+      );
 
     new Setting(containerEl)
       .setName('Citation database format')

@@ -2,10 +2,23 @@
 
 | Version | Changes |
 | --- | --- |
+| [Unreleased](#unreleased) | APA-style citation links, grouped references, and copying citations to LaTeX. |
 | 0.6.1 | Fixed a plugin startup failure when Obsidian uses native JavaScript classes. |
 | 0.6.0 | Added metadata refresh for existing literature notes, preserving the note body and unrelated properties. Renamed the fork CitationsTweaked. |
 | 0.5.0 | Added author lists, Zotero tags, item types, publication and preprint details, and YAML-safe template values. |
 | 0.4.5 | Original [Citations](https://github.com/hans/obsidian-citation-plugin) version this fork started from. |
+
+## Unreleased
+
+### Added
+
+- Insert narrative citation links with `Ctrl + Alt + E` and parenthetical links with `Ctrl + Shift + E`. Both commands create or reuse the linked literature note.
+- Select multiple references in the parenthetical picker with Tab or the **+** button. Each paper keeps its own link. **Grouped citation order** defaults to alphabetical by author and also supports selection order.
+- Right-click a selection and choose **Copy as LaTeX citations** to convert recognized links to `\citet` or `\citep` on the clipboard. A parenthesized group becomes one `\citep` command. The command palette also offers options to force either style.
+
+### Changed
+
+- `Ctrl + Shift + E` previously inserted a plain literature note link. **Insert plain literature note link** remains available in the command palette and can be assigned a shortcut under **Settings → Hotkeys**.
 
 ## 0.6.1 compatibility
 

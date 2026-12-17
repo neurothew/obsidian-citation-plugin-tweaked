@@ -1,4 +1,32 @@
 /** Citations modal **/
+.citation-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  max-height: 25vh;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.citation-selection:empty {
+  display: none;
+}
+.citation-selection button {
+  font-size: var(--font-ui-small);
+  max-width: 100%;
+}
+.zoteroModalResults .suggestion-item[data-citekey] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.zoteroModalResults .citation-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.zoteroModalResults .citation-toggle[aria-pressed="true"] {
+  color: var(--text-accent);
+}
 
 /*
  * Loading animation from

@@ -183,6 +183,8 @@ export function loadEntries(
 export interface Author {
   given?: string;
   family?: string;
+  literal?: string;
+  'non-dropping-particle'?: string;
 }
 
 function normalizeTags(rawTags?: string | string[]): string[] {
@@ -645,6 +647,8 @@ export class EntryBibLaTeXAdapter extends Entry {
     return this.data.creators.author?.map((a) => ({
       given: a.firstName,
       family: a.lastName,
+      literal: a.literal,
+      'non-dropping-particle': a.prefix,
     }));
   }
 }
