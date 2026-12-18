@@ -2,18 +2,22 @@
 
 | Version | Changes |
 | --- | --- |
-| [Unreleased](#unreleased) | Copy selected prose and citations as plain text. |
+| [0.8.0](#080) | Copy selected prose as plain text and keep multiple selections visible in the citation picker. |
 | [0.7.0](#070) | APA-style citation links, grouped references, and copying citations to LaTeX. |
 | 0.6.1 | Fixed a plugin startup failure when Obsidian uses native JavaScript classes. |
 | 0.6.0 | Added metadata refresh for existing literature notes, preserving the note body and unrelated properties. Renamed the fork CitationsTweaked. |
 | 0.5.0 | Added author lists, Zotero tags, item types, publication and preprint details, and YAML-safe template values. |
 | 0.4.5 | Original [Citations](https://github.com/hans/obsidian-citation-plugin) version this fork started from. |
 
-## Unreleased
+## 0.8.0
 
 ### Added
 
 - Right-click a selection in the Markdown editor and choose **Copy as plain text**. The command keeps citation aliases, grouped punctuation, and paragraph breaks while removing common Markdown formatting. Links without aliases use the note name. It works without a loaded bibliography.
+
+### Fixed
+
+- Search results could squeeze the selected papers into a single clipped row and hide **Insert (n)**. Selections now wrap across rows and scroll independently, keeping the button visible.
 
 ## 0.7.0
 

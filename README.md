@@ -4,7 +4,7 @@ This is a tweaked fork of Jon Gauthier's original [Obsidian Citations plugin](ht
 
 Search an exported bibliography, create literature notes, and cite them as you write in [Obsidian](https://obsidian.md). CitationsTweaked adds structured metadata for literature notes, especially when using Zotero with [Better BibTeX][2].
 
-**New in [0.7.0](https://github.com/neurothew/obsidian-citation-plugin-tweaked/releases/tag/0.7.0)** — Insert [APA-style links](#apa-citation-links), [group several papers](#citing-multiple-papers-together), and [copy a passage into LaTeX](#copying-citations-into-latex) while keeping the links in your draft.
+**New in [0.8.0](https://github.com/neurothew/obsidian-citation-plugin-tweaked/releases/tag/0.8.0)** — [Copy prose as plain text](#copying-as-plain-text) with citation aliases intact. When [citing multiple papers](#citing-multiple-papers-together), you can now review your selections without losing sight of the Insert button.
 
 ![](screenshot.png)
 
@@ -81,13 +81,13 @@ Press **Ctrl + Shift + E**, search for a paper and press **Tab** or click **+**.
 
 Press Tab again on a selected result or click its × to remove it. Backspace in an empty search removes the most recent pick. Esc cancels without creating notes.
 
-**Grouped citation order** in the plugin settings defaults to alphabetical by author, then year for matching author labels. Choose **Selection order** to keep the order you picked. The preview shows the insertion order.
+**Grouped citation order** in the plugin settings defaults to alphabetical by author, then year for matching author labels. Choose **Selection order** to keep the order you picked.
+
+The preview shows references in insertion order and wraps them across rows. Long lists scroll independently of the search results, keeping **Insert (n)** visible. The picker scrolls to each new selection.
 
 For example, selecting Smith and then Jones with the default settings inserts `([[Jones2021|Jones, 2021]]; [[Smith2020|Smith, 2020]])`. Select the whole group including its parentheses to copy it as `\citep{Jones2021,Smith2020}`.
 
 ### Copying as plain text
-
-**Unreleased · planned for 0.8.0**
 
 Select a passage in the Markdown editor, right-click it, and choose **Copy as plain text**. The command preserves paragraph breaks and removes common Markdown formatting from the clipboard. Your note stays unchanged. No loaded bibliography is required.
 
