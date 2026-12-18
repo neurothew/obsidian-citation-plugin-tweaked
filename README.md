@@ -85,6 +85,18 @@ Press Tab again on a selected result or click its × to remove it. Backspace in 
 
 For example, selecting Smith and then Jones with the default settings inserts `([[Jones2021|Jones, 2021]]; [[Smith2020|Smith, 2020]])`. Select the whole group including its parentheses to copy it as `\citep{Jones2021,Smith2020}`.
 
+### Copying as plain text
+
+**Unreleased · planned for 0.8.0**
+
+Select a passage in the Markdown editor, right-click it, and choose **Copy as plain text**. The command preserves paragraph breaks and removes common Markdown formatting from the clipboard. Your note stays unchanged. No loaded bibliography is required.
+
+| Draft | Plain text |
+| --- | --- |
+| `[[Smith2020\|Smith (2020)]] found **two** effects.` | Smith (2020) found two effects. |
+| `([[Jones2021\|Jones, 2021]]; [[Smith2020\|Smith, 2020]])` | (Jones, 2021; Smith, 2020) |
+| `[[Papers/Smith2020]]` | Smith2020 |
+
 ### Copying citations into LaTeX
 
 Select a passage in the Markdown editor, right-click the selection and choose **Copy as LaTeX citations**. Paste into your LaTeX editor. This changes only the clipboard. The same action is available as **Copy selection as LaTeX citations (auto)** in the command palette and under **Settings → Hotkeys**.

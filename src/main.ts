@@ -23,6 +23,7 @@ import {
 import CitationEvents from './events';
 import { apaGroup, apaLink, ApaStyle } from './apa';
 import { CitationStyle, copyAsLatexText } from './latex';
+import { copyAsPlainText } from './plain-text';
 import { refreshTemplateFrontmatter } from './frontmatter';
 import {
   InsertCitationModal,
@@ -240,10 +241,26 @@ export default class CitationPlugin extends Plugin {
             .setIcon('copy')
             .onClick(() => this.copyLatexSelection(selection, sourcePath, 'auto')),
         );
+        menu.addItem((item) =>
+          item
+            .setTitle('Copy as plain text')
+            .setIcon('copy')
+            .onClick(() => this.copyPlainSelection(selection)),
+        );
       }),
     );
 
     this.addSettingTab(new CitationSettingTab(this.app, this));
+  }
+
+  private async copyPlainSelection(selection: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(copyAsPlainText(selection));
+      new Notice('Copied as plain text.');
+    } catch (error) {
+      console.error(error);
+      new Notice('Could not copy the selection to the clipboard.');
+    }
   }
 
   private copyActiveSelection(style: CitationStyle): void {
