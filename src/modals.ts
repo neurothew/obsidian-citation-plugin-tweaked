@@ -284,23 +284,30 @@ export class ParentheticalModal extends SearchModal {
   }
 
   private toggle(entry: Entry) {
-    if (!this.selected.delete(entry.id)) this.selected.set(entry.id, entry);
+    const added = !this.selected.delete(entry.id);
+    if (added) this.selected.set(entry.id, entry);
+    const previousTop = this.tray.firstElementChild?.scrollTop ?? 0;
     this.tray.empty();
-    for (const picked of this.ordered()) {
-      const chip = this.tray.createEl('button', {
-        text: citationLabel(picked) + ' ×',
-      });
-      chip.type = 'button';
-      chip.title = 'Remove ' + picked.id;
-      chip.onclick = () => this.toggle(picked);
-    }
     if (this.selected.size) {
+      const list = this.tray.createEl('div', { cls: 'citation-selection-list' });
+      let newest: HTMLElement;
+      for (const picked of this.ordered()) {
+        const chip = list.createEl('button', {
+          text: citationLabel(picked) + ' ×',
+        });
+        chip.type = 'button';
+        chip.title = 'Remove ' + picked.id;
+        chip.onclick = () => this.toggle(picked);
+        if (picked.id === entry.id) newest = chip;
+      }
       const insert = this.tray.createEl('button', {
         cls: 'mod-cta',
         text: 'Insert (' + this.selected.size + ')',
       });
       insert.type = 'button';
       insert.onclick = () => this.submit();
+      list.scrollTop = previousTop;
+      newest?.scrollIntoView({ block: 'nearest' });
     }
     this.inputEl.value = '';
     this.inputEl.dispatchEvent(
