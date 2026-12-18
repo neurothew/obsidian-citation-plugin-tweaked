@@ -1,4 +1,5 @@
 import * as BibTeXParser from '@retorquere/bibtex-parser';
+import { ReferenceSearch } from './search';
 import { Entry as EntryDataBibLaTeX } from '@retorquere/bibtex-parser';
 // Also make EntryDataBibLaTeX available to other modules
 export { Entry as EntryDataBibLaTeX } from '@retorquere/bibtex-parser';
@@ -94,7 +95,11 @@ export const TEMPLATE_VARIABLES = {
 };
 
 export class Library {
-  constructor(public entries: { [citekey: string]: Entry }) {}
+  readonly searchIndex: ReferenceSearch<Entry>;
+
+  constructor(public entries: { [citekey: string]: Entry }) {
+    this.searchIndex = new ReferenceSearch(Object.values(entries));
+  }
 
   get size(): number {
     return Object.keys(this.entries).length;
@@ -398,7 +403,7 @@ export class EntryCSLAdapter extends Entry {
 
   get authorString(): string | null {
     return this.data.author
-      ? this.data.author.map((a) => `${a.given} ${a.family}`).join(', ')
+      ? this.data.author.map((a) => a.literal || [a.given, a['non-dropping-particle'], a.family].filter(Boolean).join(' ')).join(', ')
       : null;
   }
 

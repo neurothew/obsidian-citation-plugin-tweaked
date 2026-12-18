@@ -6,12 +6,11 @@ import {
   Notice,
   renderMatches,
   Scope,
-  SearchMatches,
-  SearchMatchPart,
 } from 'obsidian';
 import CitationPlugin from './main';
 import { ApaStyle, citationLabel, orderedReferences } from './apa';
 import { Entry } from './types';
+import { highlights } from './search';
 
 // Stub some methods we know are there..
 interface FuzzySuggestModalExt<T> extends FuzzySuggestModal<T> {
@@ -82,11 +81,19 @@ class SearchModal extends FuzzySuggestModal<Entry> {
       return [];
     }
 
-    return Object.values(this.plugin.library.entries);
+    return Object.values(this.plugin.library?.entries ?? {});
   }
 
   getItemText(item: Entry): string {
-    return `${item.title} ${item.authorString} ${item.year}`;
+    return [item.id, item.title, item.authorString, item.year].filter(Boolean).join(' ');
+  }
+
+  getSuggestions(query: string): FuzzyMatch<Entry>[] {
+    if (this.plugin.isLibraryLoading || !this.plugin.library) return [];
+    // renderSuggestion highlights each field separately using its own offsets.
+    return this.plugin.library.searchIndex
+      .search(query, this.limit)
+      .map(({ item, score }) => ({ item, match: { score, matches: [] } }));
   }
 
   setLoading(loading: boolean): void {
@@ -112,66 +119,16 @@ class SearchModal extends FuzzySuggestModal<Entry> {
   renderSuggestion(match: FuzzyMatch<Entry>, el: HTMLElement): void {
     el.empty();
     const entry = match.item;
-    const entryTitle = entry.title || '';
-
     const container = el.createEl('div', { cls: 'zoteroResult' });
-    const titleEl = container.createEl('span', {
-      cls: 'zoteroTitle',
-    });
-    container.createEl('span', { cls: 'zoteroCitekey', text: entry.id });
-
-    const authorsCls = entry.authorString
-      ? 'zoteroAuthors'
-      : 'zoteroAuthors zoteroAuthorsEmpty';
-    const authorsEl = container.createEl('span', {
-      cls: authorsCls,
-    });
-
-    // Prepare to highlight string matches for each part of the search item.
-    // Compute offsets of each rendered element's content within the string
-    // returned by `getItemText`.
-    const allMatches = match.match.matches;
-    const authorStringOffset = 1 + entryTitle.length;
-
-    // Filter a match list to contain only the relevant matches for a given
-    // substring, and with match indices shifted relative to the start of that
-    // substring
-    const shiftMatches = (
-      matches: SearchMatches,
-      start: number,
-      end: number,
-    ) => {
-      return matches
-        .map((match: SearchMatchPart) => {
-          const [matchStart, matchEnd] = match;
-          return [
-            matchStart - start,
-            Math.min(matchEnd - start, end),
-          ] as SearchMatchPart;
-        })
-        .filter((match: SearchMatchPart) => {
-          const [matchStart, matchEnd] = match;
-          return matchStart >= 0;
-        });
+    const field = (cls: string, text: string) => {
+      const span = container.createEl('span', { cls });
+      renderMatches(span, text, highlights(text, this.inputEl.value));
     };
-
-    // Now highlight matched strings within each element
-    renderMatches(
-      titleEl,
-      entryTitle,
-      shiftMatches(allMatches, 0, entryTitle.length),
-    );
-    if (entry.authorString) {
-      renderMatches(
-        authorsEl,
-        entry.authorString,
-        shiftMatches(
-          allMatches,
-          authorStringOffset,
-          authorStringOffset + entry.authorString.length,
-        ),
-      );
-    }
+    field('zoteroTitle', entry.title || '');
+    field('zoteroCitekey', String(entry.id));
+    if (entry.year) field('zoteroCitekey', String(entry.year));
+    const authors = entry.authorString;
+    field(authors ? 'zoteroAuthors' : 'zoteroAuthors zoteroAuthorsEmpty', authors || '');
   }
 
   onInputKeydown(ev: KeyboardEvent) {
